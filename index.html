@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GTG 3D</title>
+<style>
+:root{--bg:#faf8f5;--surface:#fff;--text:#1f1d1a;--muted:#6b665f;--accent:#1a7f4b;--accent-text:#fff;--border:#e5e0d8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151412;--surface:#201e1b;--text:#f1ede6;--muted:#a39d93;--accent:#3ac47d;--accent-text:#0b2417;--border:#34312c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151412;--surface:#201e1b;--text:#f1ede6;--muted:#a39d93;--accent:#3ac47d;--accent-text:#0b2417;--border:#34312c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+header{padding:20px 16px 8px;max-width:1000px;margin:0 auto}
+h1{margin:0;font-size:1.6rem}
+header p{margin:4px 0 0;color:var(--muted)}
+main{max-width:1000px;margin:0 auto;padding:8px 16px 120px;display:grid;gap:20px}
+@media(min-width:800px){main{grid-template-columns:1fr 340px;align-items:start}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pic{font-size:3rem;text-align:center;padding:12px 0;background:var(--bg);border-radius:8px}
+.card h3{margin:0;font-size:1rem}
+.card .d{color:var(--muted);font-size:.85rem;flex:1}
+.price{font-weight:700}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 12px}
+.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+aside{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+aside h2{margin:0 0 8px;font-size:1.1rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.row .n{flex:1;font-size:.9rem}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{padding:2px 9px}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;padding:12px 0}
+input,textarea{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);margin-bottom:8px}
+.empty{color:var(--muted);padding:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="shopName"></h1>
+  <p>Elegí tus productos y enviá el pedido por WhatsApp.</p>
+</header>
+<main>
+  <section><div class="grid" id="products"></div></section>
+  <aside>
+    <h2>🛒 Tu carrito</h2>
+    <div id="cart"></div>
+    <div class="total"><span>Total</span><span id="total">$0</span></div>
+    <input id="cName" placeholder="Tu nombre">
+    <textarea id="cNote" rows="2" placeholder="Notas (dirección, horario de retiro…)"></textarea>
+    <button class="primary" id="send" style="width:100%" disabled>Enviar pedido por WhatsApp</button>
+  </aside>
+</main>
+
+<script>
+/* ====== CONFIGURACIÓN: editá solo esta parte ====== */
+const SHOP_NAME = "GTG 3D";
+// Número en formato internacional, sin +, ceros, espacios ni guiones. Ej. Argentina móvil: 54 9 381 XXXXXXX
+const WHATSAPP = "5493813445599";
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRaxCwoS6nhdMlMvO9OqtWHJrIrc4TEvU2u4BfP5qE83ZDUlyfdMyTBhEQmnTGDQTCUHcDN-O-ydf2u/pub?gid=0&single=true&output=csv";
+// Lista de respaldo: se usa solo si no se puede leer la planilla.
+let PRODUCTS = [
+  {id:1, name:"Reno Decorativo", desc:"Material PLA", price:2000, emoji:"🖨️"},
+  {id:2, name:"Bandeja Navideña 3 Piezas", desc:"Material PLA", price:15000, emoji:"🖨️"},
+  {id:3, name:"Bandeja Navideña 2 Piezas", desc:"Material PLA", price:12000, emoji:"🖨️"}
+];
+/* ================================================= */
+
+const money = n => "$" + n.toLocaleString("es-AR");
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("cart") || "{}"); } catch(e) { cart = {}; }
+const save = () => { try { localStorage.setItem("cart", JSON.stringify(cart)); } catch(e) {} };
+
+document.getElementById("shopName").textContent = SHOP_NAME;
+document.title = SHOP_NAME;
+
+function parseCSV(t){const rows=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=""}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=""}else c+=ch}if(c||r.length){r.push(c);rows.push(r)}return rows}
+
+async function loadSheet(){
+  try{
+    const res = await fetch(SHEET_URL,{cache:"no-store"});
+    if(!res.ok) throw 0;
+    const rows = parseCSV(await res.text()).slice(1);
+    const list = rows.map((r,i)=>({id:i+1,name:(r[0]||"").trim(),desc:(r[1]||"").trim(),price:parseInt((r[2]||"").replace(/\D/g,""),10),emoji:(r[3]||"").trim()||"🖨️"})).filter(p=>p.name&&p.price>0);
+    if(list.length) PRODUCTS = list;
+  }catch(e){}
+  drawProducts(); render();
+}
+
+function drawProducts(){ document.getElementById("products").innerHTML = PRODUCTS.map(p => `
+  <div class="card">
+    <div class="pic">${p.emoji}</div>
+    <h3>${p.name}</h3>
+    <div class="d">${p.desc}</div>
+    <div class="price">${money(p.price)}</div>
+    <button class="primary" onclick="change(${p.id},1)">Agregar</button>
+  </div>`).join(""); }
+
+function change(id, d){
+  cart[id] = (cart[id] || 0) + d;
+  if (cart[id] <= 0) delete cart[id];
+  save(); render();
+}
+
+function render(){
+  const items = PRODUCTS.filter(p => cart[p.id]);
+  const el = document.getElementById("cart");
+  el.innerHTML = items.length ? items.map(p => `
+    <div class="row">
+      <div class="n">${p.name}<br><small>${money(p.price)} c/u</small></div>
+      <div class="qty"><button onclick="change(${p.id},-1)">−</button><span>${cart[p.id]}</span><button onclick="change(${p.id},1)">+</button></div>
+    </div>`).join("") : '<div class="empty">Todavía no agregaste nada.</div>';
+  const total = items.reduce((s,p) => s + p.price * cart[p.id], 0);
+  document.getElementById("total").textContent = money(total);
+  document.getElementById("send").disabled = !items.length;
+}
+
+document.getElementById("send").onclick = () => {
+  const items = PRODUCTS.filter(p => cart[p.id]);
+  if (!items.length) return;
+  const name = document.getElementById("cName").value.trim();
+  const note = document.getElementById("cNote").value.trim();
+  const total = items.reduce((s,p) => s + p.price * cart[p.id], 0);
+  let msg = "Hola! Quiero hacer este pedido:\n\n";
+  items.forEach(p => { msg += `• ${cart[p.id]} x ${p.name} — ${money(p.price * cart[p.id])}\n`; });
+  msg += `\nTotal: ${money(total)}`;
+  if (name) msg += `\nNombre: ${name}`;
+  if (note) msg += `\nNotas: ${note}`;
+  window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
+};
+
+drawProducts();
+render();
+loadSheet();
+</script>
+</body>
+</html>
