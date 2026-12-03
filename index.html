@@ -90,7 +90,9 @@ header{border-bottom:3px solid var(--sky)}
 #lb button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;background:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:1.2rem;color:#000}
 
 .badge{position:absolute;top:8px;left:8px;z-index:1;background:#c0392b;color:#fff;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px}
-.card.out .pic img,.card.out .pic .em{opacity:.4;filter:grayscale(1)}
+.card.out .pic img{opacity:.45;filter:grayscale(1)}
+.card.out .em{display:none}
+.pic.hasimg .em{visibility:hidden}
 .add:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
 </style>
 </head>
@@ -199,7 +201,7 @@ function drawGrid(){
   $("shown").textContent = "Mostrando " + items.length + " de " + PRODUCTS.length + " productos";
   $("grid").innerHTML = items.length ? items.map(({p,i}) => `
     <article class="card${p.out?" out":""}">
-      <div class="pic">${p.out?'<span class="badge">Sin stock</span>':""}<span class="em">${esc(p.emoji)}</span>${p.img?`<img src="${esc(imgSrc(p.img))}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">`:""}</div>
+      <div class="pic${p.img?" hasimg":""}">${p.out?'<span class="badge">Sin stock</span>':""}<span class="em">${esc(p.emoji)}</span>${p.img?`<img src="${esc(imgSrc(p.img))}" alt="${esc(p.name)}" loading="lazy" onerror="this.parentNode.classList.remove('hasimg');this.remove()">`:""}</div>
       <div class="info"><h3>${esc(p.name)}</h3><p class="d">${esc(p.desc)}</p><div class="price">${money(p.price)}</div>${ctl(i)}</div>
     </article>`).join("") : '<div class="empty">No encontramos productos.</div>';
 }
