@@ -88,6 +88,10 @@ header{border-bottom:3px solid var(--sky)}
 #lb.on{display:flex}
 #lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;background:#fff}
 #lb button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;background:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:1.2rem;color:#000}
+
+.badge{position:absolute;top:8px;left:8px;z-index:1;background:#c0392b;color:#fff;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px}
+.card.out .pic img,.card.out .pic .em{opacity:.4;filter:grayscale(1)}
+.add:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -159,14 +163,15 @@ async function loadSheet(){
     const rows = parseCSV(await res.text());
     const h = rows[0].map(norm);
     const col = (n,d) => { const i = h.indexOf(n); return i<0 ? d : i; };
-    const iN=col("nombre",0), iD=col("descripcion",1), iP=col("precio",2), iE=col("emoji",3), iI=col("imagen",-1), iC=col("categoria",-1);
+    const iN=col("nombre",0), iD=col("descripcion",1), iP=col("precio",2), iE=col("emoji",3), iI=col("imagen",-1), iC=col("categoria",-1), iS=col("stock",-1);
     const list = rows.slice(1).map(r => ({
       name:(r[iN]||"").trim(), desc:(r[iD]||"").trim(),
       price:parseInt((r[iP]||"").replace(/\D/g,""),10),
       emoji:(r[iE]||"").trim()||DEFAULT_EMOJI,
-      img: iI>=0 ? (r[iI]||"").trim() : "", cat: iC>=0 ? (r[iC]||"").trim() : ""
+      img: iI>=0 ? (r[iI]||"").trim() : "", cat: iC>=0 ? (r[iC]||"").trim() : "",
+      out: iS>=0 && ["no","agotado","sin stock","0","false"].includes(norm(r[iS]))
     })).filter(p => p.name && p.price>0);
-    if(list.length) PRODUCTS = list;
+    if(list.length){ PRODUCTS = list; PRODUCTS.forEach(p => { if(p.out) delete cart[p.name]; }); save(); }
   }catch(e){}
   drawAll();
 }
@@ -182,6 +187,7 @@ function drawChips(){
 }
 function ctl(i){
   const n = cart[PRODUCTS[i].name]||0;
+  if(PRODUCTS[i].out) return `<button class="add" disabled>Sin stock</button>`;
   return n ? `<div class="step"><button onclick="change(${i},-1)">−</button><span>${n}</span><button onclick="change(${i},1)">+</button></div>`
            : `<button class="add" onclick="change(${i},1)">🛒 Comprar</button>`;
 }
@@ -192,8 +198,8 @@ function drawGrid(){
   else if(sort==="az") items.sort((a,b)=>a.p.name.localeCompare(b.p.name,"es"));
   $("shown").textContent = "Mostrando " + items.length + " de " + PRODUCTS.length + " productos";
   $("grid").innerHTML = items.length ? items.map(({p,i}) => `
-    <article class="card">
-      <div class="pic"><span class="em">${esc(p.emoji)}</span>${p.img?`<img src="${esc(imgSrc(p.img))}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">`:""}</div>
+    <article class="card${p.out?" out":""}">
+      <div class="pic">${p.out?'<span class="badge">Sin stock</span>':""}<span class="em">${esc(p.emoji)}</span>${p.img?`<img src="${esc(imgSrc(p.img))}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">`:""}</div>
       <div class="info"><h3>${esc(p.name)}</h3><p class="d">${esc(p.desc)}</p><div class="price">${money(p.price)}</div>${ctl(i)}</div>
     </article>`).join("") : '<div class="empty">No encontramos productos.</div>';
 }
