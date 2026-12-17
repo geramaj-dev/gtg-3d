@@ -110,11 +110,12 @@ footer a{color:var(--purple);font-weight:600}
 .dots{position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:center;gap:5px;z-index:1}
 .dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#0004}
 .dots button.on{background:var(--purple)}
+.brand img{height:34px;max-width:110px;object-fit:contain;display:block}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">GTG <b>3D</b></div>
+  <div class="brand"><img src="logo.png" alt="GTG 3D" onerror="this.replaceWith('GTG 3D')"></div>
   <div class="search"><input id="q" type="search" placeholder="Buscar producto…"></div>
   <button class="cartbtn" id="openCart">🛒<i id="cnt"></i></button>
 </header>
