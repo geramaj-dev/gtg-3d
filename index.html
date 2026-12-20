@@ -197,7 +197,7 @@ async function loadSheet(){
     const rows = parseCSV(await res.text());
     const h = rows[0].map(norm);
     const col = (n,d) => { const i = h.indexOf(n); return i<0 ? d : i; };
-    const iN=col("nombre",0), iD=col("descripcion",1), iP=col("precio",2), iE=col("emoji",3), iI=col("imagen",-1), iC=col("categoria",-1), iS=col("stock",-1), iK=col("colores",col("color",-1));
+    const iN=col("nombre",0), iD=col("descripcion",1), iP=col("precio",2), iE=col("emoji",3), iI=col("imagen",-1), iC=col("categoria",-1), iS=col("stock",-1), iK=h.findIndex(x=>x.includes("color"));;
     const list = rows.slice(1).map(r => ({
       name:(r[iN]||"").trim(), desc:(r[iD]||"").trim(),
       price:parseInt((r[iP]||"").replace(/\D/g,""),10),
