@@ -270,7 +270,7 @@ function ctl(i){
 function pick(i,c){ const n = PRODUCTS[i].name; sel[n] = c; if(PRODUCTS[i].imgs[c]) ph[n] = c; drawGrid(); }
 function shot(i,k){ ph[PRODUCTS[i].name] = k; drawGrid(); }
 function drawGrid(){
-  const items = PRODUCTS.map((p,i)=>({p,i})).filter(({p}) => const items = PRODUCTS.map((p,i)=>({p,i})).filter(({p}) => (cat==="Todos"||catsOf(p).some(c=>norm(c)===norm(cat))) && norm(p.name+" "+p.desc).includes(norm(query)));
+  const items = PRODUCTS.map((p,i)=>({p,i})).filter(({p}) => (cat==="Todos"||catsOf(p).some(c=>norm(c)===norm(cat))) && norm(p.name+" "+p.desc).includes(norm(query)));
   if(sort==="asc") items.sort((a,b)=>a.p.price-b.p.price);
   else if(sort==="desc") items.sort((a,b)=>b.p.price-a.p.price);
   else if(sort==="az") items.sort((a,b)=>a.p.name.localeCompare(b.p.name,"es"));
