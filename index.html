@@ -220,6 +220,7 @@ const $ = id => document.getElementById(id);
 const money = n => "$" + n.toLocaleString("es-AR");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const catsOf = p => p.cats || (p.cat ? [p.cat] : []);
 let cart = {}, cat = "Todos", query = "", sort = "", sel = {}, ph = {};
 try { cart = JSON.parse(localStorage.getItem("gtg-cart2")||"{}"); } catch(e) { cart = {}; }
 const save = () => { try { localStorage.setItem("gtg-cart2", JSON.stringify(cart)); } catch(e) {} };
@@ -241,7 +242,7 @@ async function loadSheet(){
       name:(r[iN]||"").trim(), desc:(r[iD]||"").trim(),
       price:parseInt((r[iP]||"").replace(/\D/g,""),10),
       emoji:(r[iE]||"").trim()||DEFAULT_EMOJI,
-      imgs: iI>=0 ? list_(r[iI]) : [], colors: iK>=0 ? parseColors(r[iK]) : [], cat: iC>=0 ? (r[iC]||"").trim() : "",
+      imgs: iI>=0 ? list_(r[iI]) : [], colors: iK>=0 ? parseColors(r[iK]) : [], cats: iC>=0 ? (r[iC]||"").split(/[;|,]/).map(x=>x.trim()).filter(Boolean) : [],
       out: iS>=0 && ["no","agotado","sin stock","0","false"].includes(norm(r[iS]))
     })).filter(p => p.name && p.price>0);
     if(list.length){ PRODUCTS = list; Object.keys(cart).forEach(k => { const p = PRODUCTS.find(x => x.name === k.split("|")[0]); if(!p || p.out) delete cart[k]; }); save(); }
@@ -252,7 +253,7 @@ async function loadSheet(){
 const imgSrc = f => /^https?:/.test(f) ? f : "img/" + encodeURIComponent(f);
 
 function drawCats(){
-  const cats = [...new Set(PRODUCTS.map(p=>p.cat).filter(Boolean))];
+  const seen = {}; const cats = PRODUCTS.flatMap(catsOf).filter(c => !seen[norm(c)] && (seen[norm(c)] = 1));
   const all = ["Todos",...cats];
   if(!all.includes(cat)) cat = "Todos";
   $("ctitle").style.display = $("cats").style.display = cats.length ? "" : "none";
@@ -269,7 +270,7 @@ function ctl(i){
 function pick(i,c){ const n = PRODUCTS[i].name; sel[n] = c; if(PRODUCTS[i].imgs[c]) ph[n] = c; drawGrid(); }
 function shot(i,k){ ph[PRODUCTS[i].name] = k; drawGrid(); }
 function drawGrid(){
-  const items = PRODUCTS.map((p,i)=>({p,i})).filter(({p}) => (cat==="Todos"||p.cat===cat) && norm(p.name+" "+p.desc).includes(norm(query)));
+  const items = PRODUCTS.map((p,i)=>({p,i})).filter(({p}) => const items = PRODUCTS.map((p,i)=>({p,i})).filter(({p}) => (cat==="Todos"||catsOf(p).some(c=>norm(c)===norm(cat))) && norm(p.name+" "+p.desc).includes(norm(query)));
   if(sort==="asc") items.sort((a,b)=>a.p.price-b.p.price);
   else if(sort==="desc") items.sort((a,b)=>b.p.price-a.p.price);
   else if(sort==="az") items.sort((a,b)=>a.p.name.localeCompare(b.p.name,"es"));
